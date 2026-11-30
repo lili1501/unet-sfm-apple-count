@@ -1,0 +1,25 @@
+# conda env create -f environment.yml && conda activate apple3d
+# PyTorch for Blackwell (B200, sm_100) needs a CUDA 12.8+ build, installed via pip below.
+name: apple3d
+channels: [conda-forge]
+dependencies:
+  - python=3.11
+  - libarchive        # bsdtar, extracts the Fuji-SfM .rar
+  - colmap            # conda-forge ships CUDA builds; check `colmap -h` shows "with CUDA"
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch>=2.7
+      - torchvision
+      - numpy
+      - scipy
+      - scikit-learn
+      - scikit-image
+      - opencv-python-headless>=4.8
+      - open3d>=0.18
+      - pycolmap>=3.11
+      - pandas
+      - matplotlib
+      - pyyaml
+      - tqdm
+      - requests

@@ -1,0 +1,126 @@
+# Default configuration for the Fuji-SfM apple-counting pipeline.
+# Every value can be overridden from the command line, e.g.
+#   python -m apple3d.cli count --set count.k=3 count.eps=0.02
+
+paths:
+  data_root: data            # Fuji-SfM_dataset is downloaded / unzipped here
+  work: work                 # caches, checkpoints, masks, COLMAP workspace
+  results: results           # JSON / CSV / figures that go into the report
+
+seed: 0
+device: auto                 # auto | cuda | cpu
+num_workers: 8
+
+# segmentation
+seg:
+  scale: 0.5                 # images are resized by this factor before the U-Net
+  split: by_image            # by_image (strict: test tiles come from unseen raw images) | official
+  n_test_images: 2           # raw images (24 tiles each) held out for testing when split=by_image
+  n_val_images: 1
+  crop: 384                  # training crop (pixels at working scale)
+  base_channels: 64          # 64 = original U-Net width (31M params)
+  dropout: 0.5
+  epochs: 200
+  batch_size: 16
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  amp: true
+  eval_every: 5
+  # border-weighted loss (Ronneberger et al. 2015, eq. 2)
+  weight_mode: border        # border | class | none
+  w0: 10.0
+  sigma: 5.0                 # pixels at working scale
+  separate_touching: true    # carve 1-px background gaps between touching instances in the target
+  # augmentation
+  elastic: true
+  elastic_grid: 3
+  elastic_sigma: 10.0        # std of coarse displacement (pixels)
+  color_jitter: true
+  # instance post-processing
+  threshold: 0.5
+  instance_method: watershed # watershed | cc
+  min_area: 30               # pixels at working scale
+  min_distance: 7            # watershed peak separation (pixels at working scale)
+  # inference on the SfM sequence
+  tile: 1024
+  overlap: 128
+  infer_batch: 8
+  variants:                  # models trained for the segmentation ablation
+    full:        {}
+    no_border:   {weight_mode: class}
+    no_elastic:  {elastic: false}
+
+#  SfM / poses
+sfm:
+  backend: auto              # auto (colmap CLI if found, else pycolmap) | colmap | pycolmap
+  colmap_bin: colmap
+  camera_model: OPENCV
+  single_camera: true
+  max_image_size: 3200       # for SIFT extraction
+  max_num_features: 16384
+  matcher: exhaustive        # exhaustive | sequential
+  sequential_overlap: 30
+  use_gpu: true
+  dense: true                # run patch-match MVS (needs CUDA COLMAP)
+  dense_max_image_size: 2400
+  split_sides: true          # register east/west sides separately (see README)
+
+two_view:
+  n_pairs: 400
+  max_gap: 12                # pairs (i, i+g) with g <= max_gap in capture order
+  feature_scale: 0.5
+  ratio: 0.8
+  ransac_iters: 2000
+  ransac_thresh_px: 1.5
+  min_matches: 30
+  min_baseline: 0.05         # metres; closer pairs are vertical-sweep neighbours (near-pure rotation)
+  planar_frac: 0.8
+  n_hypotheses: 25           # distinct RANSAC hypotheses refined non-linearly before selection           # homography-inlier share above which a pair counts as near-planar
+
+register:
+  voxel: 0.03                # metres (dataset cloud is metric, UTM)
+  icp_thresholds: [0.40, 0.20, 0.10, 0.05, 0.025]
+  max_points: 200000
+
+refine:                      # photometric refinement of each side (stage `refine`)
+  n_views: 40
+  voxel: 0.01
+  scale: true                # the 11 m row constrains scale well (unlike the short synthetic row)
+  start: icp                 # icp | current (continue from the last refined poses)
+
+# counting
+count:
+  seg_model: full            # which segmentation variant's masks to use
+  cloud: auto                # auto | colmap_dense | colmap_sparse | dataset
+  voxel: 0.004               # downsample cloud before voting (metres)
+  visibility: true           # z-buffer occlusion test
+  zbuf_down: 8               # z-buffer cell size in mask pixels
+  depth_tol: 0.04            # metres
+  k: 3                       # minimum number of views voting "apple"
+  min_ratio: 0.5             # apple votes / visible views
+  eps: 0.02                  # DBSCAN radius (metres)
+  min_samples: 10
+  min_cluster_points: 15
+  split_large: true
+  split_factor: 1.6          # split clusters whose major axis > factor * median
+  match_dist: 0.05           # metres: predicted centre must be this close to a GT centre
+  roi_margin_row: 0.10       # metres beyond the first/last GT apple along the row
+  roi_margin_other: 0.50
+  segment_len: 1.0           # metres, for per-segment (yield map) evaluation
+
+count_cv:                    # 2-fold cross-validation along the row for (k, rho, eps)
+  k: [2, 3, 4, 6]
+  min_ratio: [0.3, 0.5, 0.6, 0.75, 0.85]
+  eps: [0.015, 0.02, 0.03]
+
+baselines:
+  track_scale: 0.25
+  track_min_inliers: 30
+  track_iou: 0.2
+
+ablation:
+  k: [1, 2, 3, 4, 5, 6, 8, 10]
+  min_ratio: [0.0, 0.25, 0.5, 0.75]
+  eps: [0.01, 0.015, 0.02, 0.03, 0.04, 0.05]
+  pose_noise_deg: [0.0, 0.1, 0.25, 0.5, 1.0, 2.0]
+  pose_noise_repeats: 3

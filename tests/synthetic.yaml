@@ -1,0 +1,78 @@
+# Small, CPU-friendly configuration for the synthetic smoke/geometry test.
+# Inherit nothing implicitly: this file is a full config (copied from default.yaml, then shrunk).
+paths: {data_root: synth, work: synth_work, results: synth_results}   # relative to where you run it
+seed: 0
+device: auto
+num_workers: 2
+seg:
+  scale: 1.0
+  split: by_image
+  n_test_images: 1
+  n_val_images: 1
+  crop: 256
+  base_channels: 16
+  dropout: 0.1
+  epochs: 15
+  batch_size: 8
+  lr: 3.0e-3
+  weight_decay: 1.0e-4
+  amp: false
+  eval_every: 5
+  weight_mode: border
+  w0: 10.0
+  sigma: 5.0
+  separate_touching: true
+  elastic: true
+  elastic_grid: 3
+  elastic_sigma: 10.0
+  color_jitter: true
+  threshold: 0.5
+  instance_method: watershed
+  min_area: 20
+  min_distance: 5
+  tile: 512
+  overlap: 64
+  infer_batch: 4
+  variants:
+    full: {}
+    no_border: {weight_mode: class}
+sfm:
+  backend: pycolmap
+  colmap_bin: colmap
+  camera_model: SIMPLE_RADIAL
+  single_camera: true
+  max_image_size: 1000
+  max_num_features: 8000
+  matcher: exhaustive
+  sequential_overlap: 20
+  use_gpu: false
+  dense: false
+  dense_max_image_size: 1000
+  split_sides: true
+two_view: {n_pairs: 60, max_gap: 6, feature_scale: 1.0, ratio: 0.8, ransac_iters: 2000, ransac_thresh_px: 1.5, min_matches: 30, n_hypotheses: 25}
+register: {voxel: 0.03, icp_thresholds: [0.4, 0.2, 0.1, 0.05, 0.025], max_points: 150000}
+count:
+  seg_model: full            # 'oracle' = ground-truth masks: ln -s synth/Fuji-SfM_dataset/_oracle synth_work/masks/oracle
+  cloud: dataset
+  voxel: 0.006
+  visibility: true
+  zbuf_down: 4
+  depth_tol: 0.04
+  k: 3
+  min_ratio: 0.5
+  eps: 0.02
+  min_samples: 8
+  min_cluster_points: 15
+  split_large: true
+  split_factor: 1.6
+  match_dist: 0.05
+  roi_margin_row: 0.10
+  roi_margin_other: 0.50
+  segment_len: 0.5
+baselines: {track_scale: 1.0, track_min_inliers: 30, track_iou: 0.2}
+ablation:
+  k: [1, 2, 3, 4, 6]
+  min_ratio: [0.0, 0.5, 0.75]
+  eps: [0.01, 0.02, 0.03, 0.05]
+  pose_noise_deg: [0.0, 0.25, 1.0, 2.0]
+  pose_noise_repeats: 2

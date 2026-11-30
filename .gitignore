@@ -1,0 +1,36 @@
+# data and generated outputs (large, reproducible with run_all.sh)
+/data/
+/work/
+/results/
+/results_bundle.tgz
+/logs/
+/synth/
+/synth_work/
+/synth_results/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+report/*.pdf
+
+# misc
+*.zip
+.DS_Store
+.ipynb_checkpoints/
+
+# run backups and crash dumps
+results_run*/
+core.*
+report/*.zip
